@@ -6,15 +6,31 @@ import type { Game, ScoredGuess } from './api-types'
 const API_URL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:8000'}/api/v1`
 const KEYBOARD = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
 
+// Sends a request and returns the game. Throws an Error whose message can be shown to the user.
 async function request(path: string, body?: object): Promise<Game> {
-  const response = await fetch(API_URL + path, body && {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.detail)
+  let response: Response
+  try {
+    response = await fetch(API_URL + path, body && {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new Error("Can't reach the server. Check your connection and try again.")
+  }
+  // Not every response is JSON, e.g. an error page from a proxy in front of the API
+  const data = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(errorMessage(response.status, data))
+  if (data === null) throw new Error('The server sent a response that could not be read.')
   return data
+}
+
+function errorMessage(status: number, data: unknown): string {
+  const detail = (data as { detail?: unknown } | null)?.detail
+  if (typeof detail === 'string') return detail
+  // Request validation errors (422) list each problem in an array
+  if (Array.isArray(detail)) return 'The request was not valid.'
+  return `Something went wrong (error ${status}). Try again shortly.`
 }
 
 function App() {
