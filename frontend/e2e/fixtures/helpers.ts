@@ -13,5 +13,10 @@ export async function openGame(page: Page, id: string) {
   await expect(page.locator('.tile').first()).toBeVisible()
 }
 
-export const row = (page: Page, n: number) => page.locator('.row:has(.tile)').nth(n).locator('.tile')
+// The grid's rows (the keyboard's rows have no tiles), and the tiles of row n
+export const rows = (page: Page) => page.locator('.row:has(.tile)')
+export const row = (page: Page, n: number) => rows(page).nth(n).locator('.tile')
+
+// Tiles of guesses the server has scored, so their count shows how many guesses were accepted
+export const scoredTiles = (page: Page) => page.locator('.tile.incorrect, .tile.misplaced, .tile.correct')
 export const key = (page: Page, letter: string) => page.locator('.keyboard button', { hasText: new RegExp(`^${letter}$`) })

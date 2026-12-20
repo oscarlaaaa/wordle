@@ -13,10 +13,20 @@ FRONTEND = {"Origin": "http://localhost:5173"}
 
 
 @pytest.fixture
-def client(db, monkeypatch):
-    monkeypatch.setenv("RATE_LIMIT", "1000")
-    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173")
-    return TestClient(create_app())
+def make_client(db, monkeypatch):
+    """Build the app with the given settings, read from the environment as in production."""
+
+    def make(rate_limit=1000, cors_origins="http://localhost:5173"):
+        monkeypatch.setenv("RATE_LIMIT", str(rate_limit))
+        monkeypatch.setenv("CORS_ORIGINS", cors_origins)
+        return TestClient(create_app())
+
+    return make
+
+
+@pytest.fixture
+def client(make_client):
+    return make_client()
 
 
 def guess(client, game_id, word, guess_number=1):
@@ -192,9 +202,8 @@ def test_other_origins_are_refused(client):
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_allowed_origins_come_from_cors_origins(db, monkeypatch):
-    monkeypatch.setenv("CORS_ORIGINS", "https://wordle.example.com, https://other.example.com")
-    client = TestClient(create_app())
+def test_allowed_origins_come_from_cors_origins(make_client):
+    client = make_client(cors_origins="https://wordle.example.com, https://other.example.com")
 
     assert preflight(client, "https://wordle.example.com").status_code == 200
     assert preflight(client, "https://other.example.com").status_code == 200
@@ -204,10 +213,8 @@ def test_allowed_origins_come_from_cors_origins(db, monkeypatch):
 # Rate limiting and timing
 
 
-def test_too_many_requests_is_429_and_readable_by_the_frontend(db, monkeypatch):
-    monkeypatch.setenv("RATE_LIMIT", "2")
-    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173")
-    client = TestClient(create_app())
+def test_too_many_requests_is_429_and_readable_by_the_frontend(make_client):
+    client = make_client(rate_limit=2)
 
     statuses = [client.get("/health", headers=FRONTEND).status_code for _ in range(3)]
     response = client.get("/health", headers=FRONTEND)

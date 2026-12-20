@@ -1,14 +1,11 @@
 import logging
 
-from fastapi import Request
-
 from logger.uvicorn_logger import UvicornLogger
+from tests.fixtures.fake_request import make_request
 
 
 def test_writes_one_line_per_event(caplog):
-    request = Request(
-        {"type": "http", "method": "POST", "path": "/games", "headers": [], "query_string": b"", "client": ("1.2.3.4", 5)}
-    )
+    request = make_request()
     logger = UvicornLogger(logging.getLogger("test"))
 
     with caplog.at_level(logging.INFO, logger="test"):
@@ -24,7 +21,7 @@ def test_writes_one_line_per_event(caplog):
 
 
 def test_exception_is_logged_as_an_error_with_its_traceback(caplog):
-    request = Request({"type": "http", "method": "POST", "path": "/games", "headers": [], "query_string": b""})
+    request = make_request()
     logger = UvicornLogger(logging.getLogger("test"))
     error = RuntimeError("boom")
 

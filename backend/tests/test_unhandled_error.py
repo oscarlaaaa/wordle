@@ -1,22 +1,19 @@
-import asyncio
-
 from fastapi import Request, Response
 
 from middleware.unhandled_error import UnhandledErrorMiddleware
 from tests.fixtures.fake_logger import FakeLogger
+from tests.fixtures.fake_request import run_middleware
 
 ERROR = RuntimeError("boom")
 
 
 def send(logger: FakeLogger, error: Exception | None = None) -> Response:
-    request = Request({"type": "http", "method": "POST", "path": "/games", "headers": [], "query_string": b""})
-
     async def call_next(_: Request) -> Response:
         if error:
             raise error
         return Response("ok")
 
-    return asyncio.run(UnhandledErrorMiddleware(logger)(request, call_next))
+    return run_middleware(UnhandledErrorMiddleware(logger), call_next)
 
 
 def test_exception_becomes_a_json_500():

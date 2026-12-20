@@ -1,20 +1,18 @@
-import asyncio
 import re
 
 from fastapi import Request, Response
 
 from middleware.request_logging import RequestLoggingMiddleware
 from tests.fixtures.fake_logger import FakeLogger
+from tests.fixtures.fake_request import make_request, run_middleware
 
 
 def send(logger: FakeLogger, status_code: int = 200) -> Response:
-    request = Request({"type": "http", "method": "GET", "path": "/health", "headers": [], "query_string": b""})
-
     async def call_next(_: Request) -> Response:
         logger.calls.append("handled")
         return Response("ok", status_code)
 
-    return asyncio.run(RequestLoggingMiddleware(logger)(request, call_next))
+    return run_middleware(RequestLoggingMiddleware(logger), call_next, make_request("GET", "/health"))
 
 
 def test_request_and_response_are_logged_around_the_handler():

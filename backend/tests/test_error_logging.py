@@ -1,20 +1,15 @@
-import asyncio
-
-from fastapi import Request, Response
+from fastapi import Response
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from middleware.error_logging import ErrorLoggingMiddleware
 from tests.fixtures.fake_logger import FakeLogger
+from tests.fixtures.fake_request import respond_with, run_middleware
 
 
 def send(response: Response, logger: FakeLogger) -> Response:
-    request = Request({"type": "http", "method": "POST", "path": "/games", "headers": [], "query_string": b""})
-
     # In the real app, the response from the inner layers arrives as a stream
-    async def call_next(_: Request) -> Response:
-        return StreamingResponse(iter([response.body]), response.status_code, response.headers)
-
-    return asyncio.run(ErrorLoggingMiddleware(logger)(request, call_next))
+    streamed = StreamingResponse(iter([response.body]), response.status_code, response.headers)
+    return run_middleware(ErrorLoggingMiddleware(logger), respond_with(streamed))
 
 
 def test_error_response_is_passed_to_the_logger():
