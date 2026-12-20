@@ -93,6 +93,16 @@ def test_rejected_guess_is_400(client, make_game, word, guess_number, message):
     assert response.json() == {"detail": message}
 
 
+def test_repeated_guess_returns_the_game_instead_of_an_error(client, make_game):
+    game_id = make_game(answer="crane")
+    first = guess(client, game_id, "plant", 1)
+
+    repeated = guess(client, game_id, "plant", 1)
+
+    assert repeated.status_code == 200
+    assert repeated.json() == first.json()
+
+
 def test_guess_on_a_finished_game_is_400(client, won_game):
     response = guess(client, won_game, "crane", 3)
 

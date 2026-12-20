@@ -51,9 +51,13 @@ def submit_guess(game_id: str, word: str, guess_number: int) -> Game:
     word = word.lower()
     with Database.transaction() as db:
         game = _read_game(db, game_id)
+        # The same guess sent again, e.g. a retry after its response was lost: it was already
+        # saved, so answer as if it had just been made instead of rejecting it
+        if 1 <= guess_number <= len(game["guesses"]) and game["guesses"][guess_number - 1]["word"] == word:
+            return game
         if game["status"] != "playing":
             raise InvalidGuess("Game is over")
-        # Rejects requests made from stale state, such as a repeated or out-of-date guess
+        # Rejects requests made from stale state, such as a different guess for a turn already taken
         expected = len(game["guesses"]) + 1
         if guess_number != expected:
             raise InvalidGuess(f"Expected guess number {expected}")

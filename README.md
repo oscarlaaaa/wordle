@@ -115,13 +115,13 @@ Every game endpoint returns the whole game:
 
 `status` is `playing`, `won` or `lost`. `answer` is `null` while the game is being played.
 
-`guess_number` must be the number of the next guess: 1 for the first guess, 2 for the second, and so on. The API rejects a guess with the wrong number, so a request sent twice, or sent from an out-of-date page, can't add a guess by mistake.
+`guess_number` must be the number of the next guess: 1 for the first guess, 2 for the second, and so on. The API rejects a different word sent with a number that's already used, so a request from an out-of-date page can't add a guess by mistake. Sending the same word with the same number again, for example to retry after a lost response, returns the current game without adding a guess.
 
 Errors return a JSON body with a `detail` field that gives the reason:
 
 | Status | When |
 | --- | --- |
-| 400 | The guess was rejected: not a word, wrong length, wrong `guess_number`, or the game is over |
+| 400 | The guess was rejected: not a word, wrong length, wrong `guess_number`, or the game is over. A repeat of a guess already made is not rejected |
 | 404 | No game has that id |
 | 422 | The request body is malformed, or `length` is outside 5 to 8 |
 | 429 | Too many requests from one IP address (60 per minute by default) |

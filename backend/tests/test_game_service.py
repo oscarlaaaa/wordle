@@ -205,12 +205,35 @@ def test_wrong_guess_number_is_rejected_without_using_a_turn(make_game, number):
     assert len(get_game(game_id)["guesses"]) == 1
 
 
-def test_repeated_request_only_counts_once(make_game):
+def test_repeated_request_only_counts_once_and_returns_the_game(make_game):
     game_id = make_game(answer="crane")
 
-    submit_guess(game_id, "plant", 1)
+    first = submit_guess(game_id, "plant", 1)
+    repeated = submit_guess(game_id, "PLANT", 1)
+
+    assert repeated == first
+    assert len(get_game(game_id)["guesses"]) == 1
+
+
+def test_repeated_earlier_guess_returns_the_current_game(make_game):
+    game_id = make_game(answer="crane", guesses=["plant", "speed"])
+
+    assert submit_guess(game_id, "plant", 1) == get_game(game_id)
+
+
+@pytest.mark.parametrize("finished_game", ["won_game", "lost_game"])
+def test_repeated_last_guess_of_a_finished_game_returns_the_game(request, finished_game):
+    game_id = request.getfixturevalue(finished_game)
+    game = get_game(game_id)
+
+    assert submit_guess(game_id, game["guesses"][-1]["word"], len(game["guesses"])) == game
+
+
+def test_different_word_for_a_turn_already_taken_is_rejected(make_game):
+    game_id = make_game(answer="crane", guesses=["plant"])
+
     with pytest.raises(InvalidGuess, match="Expected guess number 2"):
-        submit_guess(game_id, "plant", 1)
+        submit_guess(game_id, "speed", 1)
 
     assert len(get_game(game_id)["guesses"]) == 1
 
