@@ -72,3 +72,46 @@ def test_random_word_of_a_missing_length_is_none(database):
     with SqliteDatabase.transaction() as db:
         assert db.get_random_word(5) == "crane"
         assert db.get_random_word(6) is None
+
+
+# Constraints on guesses
+
+
+@pytest.fixture
+def game(database):
+    with SqliteDatabase.transaction() as db:
+        db.create_game("game-1", "crane", 2)
+    return "game-1"
+
+
+def test_guesses_are_returned_in_order_of_position(game):
+    with SqliteDatabase.transaction() as db:
+        db.add_guess(game, 2, "plant")
+        db.add_guess(game, 1, "speed")
+
+        assert db.get_guesses(game) == ["speed", "plant"]
+
+
+def test_two_guesses_at_one_position_are_refused(game):
+    with SqliteDatabase.transaction() as db:
+        db.add_guess(game, 1, "plant")
+
+    with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
+        with SqliteDatabase.transaction() as db:
+            db.add_guess(game, 1, "speed")
+
+
+@pytest.mark.parametrize("position", [0, 3])
+def test_guess_outside_the_games_guesses_is_refused(game, position):
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        with SqliteDatabase.transaction() as db:
+            db.add_guess(game, position, "plant")
+
+
+def test_guess_with_a_different_max_guesses_than_its_game_is_refused(game):
+    # As if a guess were inserted with a wrong copy of max_guesses, to get past the CHECK
+    with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+        with SqliteDatabase.transaction():
+            sqlite_connection.get_dbc().execute(
+                "INSERT INTO guesses (game_id, max_guesses, position, word) VALUES (?, 10, 3, 'plant')", (game,)
+            )

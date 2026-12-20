@@ -12,7 +12,7 @@ class Database(ABC):
     """Everything the app needs from a database. Use it through transaction():
 
     with SomeDatabase.transaction() as db:
-        db.add_guess(game_id, "crane")
+        db.add_guess(game_id, 1, "crane")
     """
 
     @classmethod
@@ -41,7 +41,9 @@ class Database(ABC):
 
     @abstractmethod
     def get_guesses(self, game_id: str) -> list[str]:
-        """Return guessed words, oldest first."""
+        """Return guessed words in order of position, first guess first."""
 
     @abstractmethod
-    def add_guess(self, game_id: str, word: str) -> None: ...
+    def add_guess(self, game_id: str, position: int, word: str) -> None:
+        """Save a guess as the game's guess number `position`, counting from 1. Fails if the
+        game already has a guess at that position, or if position is above max_guesses."""

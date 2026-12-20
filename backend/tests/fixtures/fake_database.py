@@ -46,5 +46,8 @@ class FakeDatabase(Database):
     def get_guesses(self, game_id):
         return list(self.guesses[game_id])
 
-    def add_guess(self, game_id, word):
+    def add_guess(self, game_id, position, word):
+        # Mirrors the real table's constraints, so a test can't save a guess the database would refuse
+        assert position == len(self.guesses[game_id]) + 1
+        assert position <= self.games[game_id].max_guesses
         self.guesses[game_id].append(word)

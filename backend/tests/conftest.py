@@ -19,8 +19,8 @@ def make_game(db):
     def make(answer="crane", guesses=(), max_guesses=None):
         game_id = f"game-{len(db.games) + 1}"
         db.create_game(game_id, answer, max_guesses or len(answer) + 1)
-        for word in guesses:
-            db.add_guess(game_id, word)
+        for position, word in enumerate(guesses, start=1):
+            db.add_guess(game_id, position, word)
         return game_id
 
     return make

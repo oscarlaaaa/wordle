@@ -61,7 +61,7 @@ def submit_guess(game_id: str, word: str, guess_number: int) -> Game:
             raise InvalidGuess(f"Guess must be {game['length']} letters")
         if not db.is_word(word):
             raise InvalidGuess("Not a valid word")
-        db.add_guess(game_id, word)
+        db.add_guess(game_id, guess_number, word)
         return _read_game(db, game_id)
 
 

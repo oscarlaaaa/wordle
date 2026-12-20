@@ -65,8 +65,13 @@ class SqliteDatabase(Database):
         return StoredGame(*row) if row else None
 
     def get_guesses(self, game_id: str) -> list[str]:
-        rows = get_dbc().execute("SELECT word FROM guesses WHERE game_id = ? ORDER BY id", (game_id,))
+        rows = get_dbc().execute("SELECT word FROM guesses WHERE game_id = ? ORDER BY position", (game_id,))
         return [word for (word,) in rows]
 
-    def add_guess(self, game_id: str, word: str) -> None:
-        get_dbc().execute("INSERT INTO guesses (game_id, word) VALUES (?, ?)", (game_id, word))
+    def add_guess(self, game_id: str, position: int, word: str) -> None:
+        # max_guesses is copied from the game so the table's CHECK constraint can read it
+        get_dbc().execute(
+            "INSERT INTO guesses (game_id, max_guesses, position, word) "
+            "SELECT id, max_guesses, ?, ? FROM games WHERE id = ?",
+            (position, word, game_id),
+        )
