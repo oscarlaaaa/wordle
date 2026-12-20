@@ -159,14 +159,38 @@ The SQLite connection is shared, and only one transaction runs at a time. A requ
 
 ### Settings
 
-These environment variables are set in `docker-compose.yml`:
+The backend reads these environment variables. All but `DATABASE_PATH` are set in `docker-compose.yml`:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
+| `CORS_ORIGINS` | `http://localhost:5173` | Origins whose pages may call the API, separated by commas. Each is a scheme, host and optional port, with no trailing slash |
 | `RATE_LIMIT` | `60` | Requests allowed per minute for each IP address |
 | `DB_LOCK_TIMEOUT` | `5` | Seconds a request waits for its turn at the database |
 | `DB_CONNECT_TIMEOUT` | `5` | Seconds SQLite waits when another connection has the database locked |
 | `DATABASE_PATH` | `backend/games.db` | Path to the database file |
+
+The frontend reads one variable:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `VITE_API_URL` | `http://localhost:8000` | Where the backend is served, with no trailing slash. The frontend adds `/api/v1` |
+
+Vite builds `VITE_API_URL` into the JavaScript bundle. It is read when `npm run dev` starts or when `npm run build` runs, not when the built files are served. Set it in `frontend/.env.local`, which git ignores, or on the command line.
+
+### Deploying to another host
+
+The frontend and backend must agree on each other's address. For example, with the frontend at `https://wordle.example.com` and the backend at `https://api.example.com`:
+
+1. Set `CORS_ORIGINS=https://wordle.example.com` in the backend's environment.
+2. Build the frontend with the backend's address:
+
+   ```bash
+   cd frontend && VITE_API_URL=https://api.example.com npm run build
+   ```
+
+3. Serve the files in `frontend/dist/` from any static file host.
+
+If the two don't match, the browser blocks the frontend's requests and the console shows a CORS error.
 
 ## Tests and checks
 

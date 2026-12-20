@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import './App.css'
 import type { Game, ScoredGuess } from './api-types'
 
-const API_URL = 'http://localhost:8000/api/v1'
+// Set VITE_API_URL to point the frontend at another backend
+const API_URL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:8000'}/api/v1`
 const KEYBOARD = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
 
 async function request(path: string, body?: object): Promise<Game> {

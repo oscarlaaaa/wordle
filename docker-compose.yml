@@ -14,6 +14,7 @@ services:
       - PYTHONDONTWRITEBYTECODE=1
       - PYTHONUNBUFFERED=1
       - RATE_LIMIT=60 # requests per minute for each IP address
+      - CORS_ORIGINS=http://localhost:5173 # where the frontend is served, comma-separated
       - DB_LOCK_TIMEOUT=5 # seconds a request waits for its turn at the database
       - DB_CONNECT_TIMEOUT=5 # seconds SQLite waits when another connection has the database locked
     # --no-access-log: our own Logger records each request instead

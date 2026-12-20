@@ -22,6 +22,9 @@ def create_app() -> FastAPI:
     logger = UvicornLogger()  # to log somewhere else, swap this for another Logger
     # Requests per minute for each IP address
     rate_limit = int(os.environ.get("RATE_LIMIT", "60"))
+    # Origins (scheme, host and port) whose pages may call the API, separated by commas
+    cors_origins = os.environ.get("CORS_ORIGINS", "http://localhost:5173")
+    allowed_origins = [origin.strip() for origin in cors_origins.split(",") if origin.strip()]
     # Added first so it sits inside the others: CORS and the logging middleware then see
     # a normal 500 response instead of an exception
     app.add_middleware(BaseHTTPMiddleware, dispatch=UnhandledErrorMiddleware(logger))
@@ -29,7 +32,7 @@ def create_app() -> FastAPI:
     app.add_middleware(BaseHTTPMiddleware, dispatch=RateLimiter(limit=rate_limit, window_seconds=60))
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173"],
+        allow_origins=allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
