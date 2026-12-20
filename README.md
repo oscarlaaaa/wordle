@@ -1,73 +1,65 @@
-# Wordle Full Stack Assessment
+# Wordle
 
-## Background
+A full-stack Wordle game: a React frontend and a FastAPI backend that stores games in SQLite.
 
-Wordle is a simple game in which you have to guess a five-letter word. You get six guesses, learning a little more information with each guess, and eventually narrow your guesses down to find the answer.
+It differs from the original Wordle in two ways:
 
-You can play an online version of Wordle [here](https://www.nytimes.com/games/wordle/index.html).
+- **Multiple games.** You can start as many games as you like. Each game has its own id.
+- **Word length 5 to 8.** You choose the length when you start a game. You get one more guess than the word has letters: 6 guesses for a 5-letter word, 9 for an 8-letter word.
 
-## Rules
+## Game rules
 
-1. Letters that are in the answer and in the right place turn green.
-2. Letters that are in the answer but in the wrong place turn yellow.
-3. Letters that are not in the answer turn gray.
-4. Answers are never plural.
-5. Letters can appear more than once. So if your guess includes two of one letter, they may both turn yellow, both turn green, or one could be yellow and the other green.
-6. Each guess must be a valid word in Wordle's dictionary. You can't guess ABCDE, for instance.
-7. You do not have to include correct letters in subsequent guesses.
-8. You have six guesses to solve the Wordle.
+- Each guess must be a word in the game's word list, with the same length as the answer.
+- After each guess, every letter is marked:
+  - **green** (`correct`): in the answer, in this position.
+  - **yellow** (`misplaced`): in the answer, in another position.
+  - **gray** (`incorrect`): not in the answer, or already accounted for by other copies of that letter.
+- A letter that appears more than once is scored copy by copy. If the answer has one `E` and you guess two, only one is marked green or yellow.
+- You win by guessing the answer. You lose when you run out of guesses, and the answer is then shown.
 
-## Goal
+## Running the app
 
-Your goal is to design and build a full stack Wordle application with both a REST API backend and a React frontend.
+### Requirements
 
-In our version of Wordle, there are 2 key differences from the original:
+- Docker, for the backend
+- Node.js and npm, for the frontend
+- Python 3, to create the database (it uses only the standard library)
 
-1. **Multiple Games**: The user can create and play as many games as they want.
-2. **Configurable Word Length**: The user can configure the number of letters in the target word to be anywhere between 5 to 8 letters, but they will always only have N+1 turns to guess the word. For instance, traditional Wordle involves guessing a five-letter word over six turns, but in our version, the user can pick 7 as the number of letters and get 8 turns to guess the word.
+### 1. Create the database
 
-### Backend Requirements
+Run this once, from the repo root:
 
-- Build a REST API that supports:
-  - Creating a new game (with configurable word length 5-8)
-  - Submitting guesses and receiving feedback (green/yellow/gray for each letter)
-  - Retrieving game state
-  - Validating that guesses are real words
-- Use appropriate data storage for game state
-
-### Frontend Requirements
-
-- Build a React UI that allows users to:
-  - Start a new game with a selected word length (5-8 letters)
-  - Enter guesses via an on-screen keyboard or physical keyboard
-  - See feedback for each guess (green/yellow/gray letters)
-  - View their guess history for the current game
-  - See when they've won or lost
-
-**Use of AI is allowed and encouraged for this assessment.**
-
----
-
-## Getting Started
-
-This repository includes boilerplate code to help you get started quickly.
-
-### Project Structure
-
-```
-wordle-starter/
-├── frontend/           # React application (Vite)
-├── backend/            # FastAPI application
-│   ├── main.py
-│   ├── requirements.txt
-│   └── Dockerfile
-├── docker-compose.yml
-└── README.md
+```bash
+python3 backend/setup_db.py
 ```
 
-### Frontend
+This creates `backend/games.db` and loads the 368 words in `backend/word_lists/answers.txt`. That list is mock data: only those words are accepted as guesses.
 
-The frontend is a React application built with Vite. It is pre-configured with CORS support to communicate with the backend.
+To use a different word list, pass its path. The file needs one lowercase word per line, 5 to 8 letters, with plurals removed. Every word can be picked as an answer, so leave out obscure or offensive words.
+
+```bash
+python3 backend/setup_db.py path/to/word_list.txt
+```
+
+The script stops if `backend/games.db` already exists. Delete the file to start over.
+
+### 2. Start the backend
+
+```bash
+docker compose up --build
+```
+
+The API runs at `http://localhost:8000` and reloads when you edit backend files. Interactive API docs are at `http://localhost:8000/docs`.
+
+Add `-d` to run it in the background. Stop it with:
+
+```bash
+docker compose down
+```
+
+### 3. Start the frontend
+
+In a second terminal:
 
 ```bash
 cd frontend
@@ -75,91 +67,137 @@ npm install
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:5173`.
+Open `http://localhost:5173` in a browser.
 
-**Key files to modify:**
-- `frontend/src/App.tsx` - Main application component, start building your UI here
-- `frontend/src/App.css` - Application styles
-- Add new components in `frontend/src/components/` as needed
+## How it works
 
-### Backend
+### Overview
 
-Create the database once, before the first run:
-
-```bash
-python3 backend/setup_db.py
+```
+Browser (React, :5173)  --HTTP/JSON-->  FastAPI (:8000)  -->  SQLite (backend/games.db)
 ```
 
-**This fills the database with mock data:** 368 common words from `backend/word_lists/answers.txt`, so only those words are accepted as guesses. For real use, pass an exhaustive list of 5–8 letter words with plurals removed, one per line: `python3 backend/setup_db.py path/to/word_list.txt`. See `backend/setup_db.py` for details.
+The frontend holds no game logic. It sends each action to the API and displays the game the API returns. The backend picks the answer, checks and scores guesses, and decides when a game is won or lost. The answer is not sent to the browser until the game is over.
 
-The backend is a FastAPI application with CORS already configured for the frontend. Run it using Docker Compose:
+### Frontend
 
-```bash
-docker compose up --build
+All of the UI is in `frontend/src/App.tsx`:
+
+- You choose a word length and start a game.
+- You type guesses with the physical keyboard or the on-screen keyboard.
+- The current game's id is kept in the URL (`?game=<id>`), so refreshing the page reopens the same game. An unknown id clears the URL.
+
+`frontend/src/api-types.ts` holds the TypeScript types for the API's responses. A backend test fails if they stop matching the Python types in `backend/services/game_service.py`.
+
+### API
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/games` | `{"length": 5}` (5 to 8) | the new game |
+| `GET` | `/api/v1/games/{id}` | | the game |
+| `POST` | `/api/v1/games/{id}/guesses` | `{"word": "crane", "guess_number": 1}` | the game after the guess |
+| `GET` | `/health` | | `{"status": "healthy"}`, or 503 if the database can't be used |
+
+Every game endpoint returns the whole game:
+
+```json
+{
+  "id": "3f2a...",
+  "length": 5,
+  "max_guesses": 6,
+  "status": "playing",
+  "guesses": [
+    { "word": "crane", "feedback": ["incorrect", "correct", "misplaced", "incorrect", "incorrect"] }
+  ],
+  "answer": null
+}
 ```
 
-This will build and start the backend container with hot-reloading enabled. The API will be available at `http://localhost:8000/api/v1`.
+`status` is `playing`, `won` or `lost`. `answer` is `null` while the game is being played.
 
-To run in detached mode (background):
+`guess_number` must be the number of the next guess: 1 for the first guess, 2 for the second, and so on. The API rejects a guess with the wrong number, so a request sent twice, or sent from an out-of-date page, can't add a guess by mistake.
 
-```bash
-docker compose up -d --build
-```
+Errors return a JSON body with a `detail` field that gives the reason:
 
-To stop the container:
+| Status | When |
+| --- | --- |
+| 400 | The guess was rejected: not a word, wrong length, wrong `guess_number`, or the game is over |
+| 404 | No game has that id |
+| 422 | The request body is malformed, or `length` is outside 5 to 8 |
+| 429 | Too many requests from one IP address (60 per minute by default) |
+| 503 | The database is busy or unavailable. Try again shortly |
 
-```bash
-docker compose down
-```
+### Backend layout
 
-To run the tests:
+All paths are under `backend/`.
 
-```bash
-make test
-```
+| Path | What it does |
+| --- | --- |
+| `main.py` | Entry point. Uvicorn runs `main:app` |
+| `app.py` | Builds the app: middleware, error handlers and routes |
+| `controllers/routes.py` | The HTTP endpoints. They check the request body and call the game service |
+| `services/game_service.py` | The game logic: creating games, checking and scoring guesses, working out the status |
+| `data/database.py` | The interface the game service uses to read and write data |
+| `data/sqlite_database.py` | The SQLite implementation of that interface |
+| `data/schema.sql` | Tables: `games`, `guesses` and `words` |
+| `errors/` | One file per error. Each holds the exception and the handler that turns it into an HTTP response |
+| `middleware/` | Rate limiting, request logging and error logging |
+| `logger/` | Where log lines go. The default writes to uvicorn's log |
+| `setup_db.py` | Creates the database and loads a word list |
 
-To lint and type-check the backend:
+A guess goes through these steps:
 
-```bash
-make lint
-```
+1. The route in `controllers/routes.py` receives the request and validates its body.
+2. `submit_guess` in `services/game_service.py` opens a database transaction, loads the game, and checks the guess. If it is invalid, it raises `InvalidGuess` (or `GameNotFound` for an unknown id).
+3. If the guess is valid, it is saved, and the game is read back with each guess scored and the status worked out.
+4. The handler in `errors/` turns a raised error into a 400, 404 or 503 response.
 
-Ruff requires a type on every function argument and return value, and mypy (in strict mode) checks the types and flags values that quietly become untyped. Both are set up in `backend/pyproject.toml`.
+Games store only the answer, the number of guesses allowed, and the words guessed. Scores and status are worked out each time a game is read.
 
-`make check` runs the lint and the unit tests together. Each `make` command is a short name for a longer one, listed in the `Makefile`. On Windows, `make` isn't installed by default, so you can run those commands directly instead.
+The SQLite connection is shared, and only one transaction runs at a time. A request that waits longer than 5 seconds for its turn gets a 503. To use a different database, write another class that implements `data/database.py` and change the import at the top of `services/game_service.py`.
 
-API documentation is automatically available at `http://localhost:8000/docs`.
+### Settings
+
+These environment variables are set in `docker-compose.yml`:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `RATE_LIMIT` | `60` | Requests allowed per minute for each IP address |
+| `DB_LOCK_TIMEOUT` | `5` | Seconds a request waits for its turn at the database |
+| `DB_CONNECT_TIMEOUT` | `5` | Seconds SQLite waits when another connection has the database locked |
+| `DATABASE_PATH` | `backend/games.db` | Path to the database file |
+
+## Tests and checks
+
+Run these from the repo root. Each `make` command is a short name for a longer command in the `Makefile`. On Windows, where `make` is not installed by default, run those commands directly.
+
+| Command | What it does |
+| --- | --- |
+| `make test` | Backend unit tests (pytest), in Docker |
+| `make lint` | Backend lint (Ruff) and type check (mypy, strict mode), in Docker |
+| `make check` | `make lint`, then `make test` |
+| `make e2e` | End-to-end tests in a real browser |
+
+Ruff requires a type on every function argument and return value. Both tools are configured in `backend/pyproject.toml`.
 
 ### End-to-end tests
 
-These drive a real browser through the frontend against a real backend. They start both servers themselves, with the backend using its own seeded database (`backend/e2e.db`), so stop any dev servers on ports 8000 and 5173 first.
+These start both servers and drive the frontend in Chromium. The backend runs with your local Python, not Docker, and uses its own test database (`backend/e2e.db`). Stop any servers on ports 8000 and 5173 before running them.
 
-The backend runs with your local Python here, not Docker, so install its packages once. From the repo root:
+Install the dependencies once, from the repo root:
 
 ```bash
 pip install -r backend/requirements.txt
-cd frontend
-npm install
-npx playwright install chromium
 ```
 
-Then, from the repo root:
+```bash
+cd frontend && npm install && npx playwright install chromium
+```
+
+Then run, from the repo root:
 
 ```bash
 make e2e
 ```
 
-The tests are in `frontend/e2e/`, one per file. Their shared helpers and test data are in `frontend/e2e/fixtures/`, where `seed_db.py` creates the test database with a small word list and games with known answers, which the tests open by their ids.
-
-**Key files to modify:**
-- `backend/main.py` - Add your API endpoints here
-- `backend/requirements.txt` - Add any additional Python dependencies
-
-### Development Workflow
-
-1. Start the backend with `docker compose up --build`
-2. Start the frontend with `cd frontend && npm install && npm run dev`
-3. Build your API endpoints in `backend/main.py`
-4. Build your UI in the `frontend/src/` directory
-5. The frontend is configured to make requests to `http://localhost:8000/api/v1`
-
+The tests are in `frontend/e2e/`, one scenario per file. `frontend/e2e/fixtures/seed_db.py` creates the test database with a small word list and games with known answers, which the tests open by id.
