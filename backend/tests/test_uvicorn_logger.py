@@ -21,3 +21,17 @@ def test_writes_one_line_per_event(caplog):
         '404 POST /games: {"detail":"Game not found"}',
         "<-- 404 POST /games 2.3ms",
     ]
+
+
+def test_exception_is_logged_as_an_error_with_its_traceback(caplog):
+    request = Request({"type": "http", "method": "POST", "path": "/games", "headers": [], "query_string": b""})
+    logger = UvicornLogger(logging.getLogger("test"))
+    error = RuntimeError("boom")
+
+    with caplog.at_level(logging.INFO, logger="test"):
+        logger.on_exception(request, error)
+
+    [record] = caplog.records
+    assert record.levelno == logging.ERROR
+    assert record.getMessage() == "Unhandled error in POST /games"
+    assert record.exc_info[1] is error

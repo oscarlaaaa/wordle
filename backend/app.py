@@ -13,6 +13,7 @@ from logger.uvicorn_logger import UvicornLogger
 from middleware.error_logging import ErrorLoggingMiddleware
 from middleware.rate_limit import RateLimiter
 from middleware.request_logging import RequestLoggingMiddleware
+from middleware.unhandled_error import UnhandledErrorMiddleware
 
 
 def create_app() -> FastAPI:
@@ -20,6 +21,9 @@ def create_app() -> FastAPI:
     logger = UvicornLogger()  # to log somewhere else, swap this for another Logger
     # Requests per minute for each IP address
     rate_limit = int(os.environ.get("RATE_LIMIT", "60"))
+    # Added first so it sits inside the others: CORS and the logging middleware then see
+    # a normal 500 response instead of an exception
+    app.add_middleware(BaseHTTPMiddleware, dispatch=UnhandledErrorMiddleware(logger))
     # Added before CORS so CORS wraps it, and the UI can read 429 responses
     app.add_middleware(BaseHTTPMiddleware, dispatch=RateLimiter(limit=rate_limit, window_seconds=60))
     app.add_middleware(

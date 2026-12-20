@@ -125,6 +125,7 @@ Errors return a JSON body with a `detail` field that gives the reason:
 | 404 | No game has that id |
 | 422 | The request body is malformed, or `length` is outside 5 to 8 |
 | 429 | Too many requests from one IP address (60 per minute by default) |
+| 500 | An unexpected error on the server. The traceback is in the backend log |
 | 503 | The database is busy or unavailable. Try again shortly |
 
 ### Backend layout
@@ -141,7 +142,7 @@ All paths are under `backend/`.
 | `data/sqlite_database.py` | The SQLite implementation of that interface |
 | `data/schema.sql` | Tables: `games`, `guesses` and `words` |
 | `errors/` | One file per error. Each holds the exception and the handler that turns it into an HTTP response |
-| `middleware/` | Rate limiting, request logging and error logging |
+| `middleware/` | Rate limiting, request logging, error logging, and turning uncaught exceptions into a JSON 500 |
 | `logger/` | Where log lines go. The default writes to uvicorn's log |
 | `setup_db.py` | Creates the database and loads a word list |
 

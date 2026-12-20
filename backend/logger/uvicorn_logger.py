@@ -6,8 +6,9 @@ from logger.logger import Logger
 
 
 class UvicornLogger(Logger):
-    """Logs at INFO level. The default logger is uvicorn's own, which uvicorn has already
-    set up, so these lines appear alongside its output."""
+    """Logs at INFO level, and uncaught exceptions at ERROR level with their traceback.
+    The default logger is uvicorn's own, which uvicorn has already set up, so these lines
+    appear alongside its output."""
 
     def __init__(self, logger: logging.Logger = logging.getLogger("uvicorn.error")) -> None:
         self.logger = logger
@@ -21,3 +22,6 @@ class UvicornLogger(Logger):
 
     def on_error(self, request: Request, status_code: int, body: str) -> None:
         self.logger.info("%s %s %s: %s", status_code, request.method, request.url.path, body)
+
+    def on_exception(self, request: Request, error: Exception) -> None:
+        self.logger.error("Unhandled error in %s %s", request.method, request.url.path, exc_info=error)

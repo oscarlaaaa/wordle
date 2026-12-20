@@ -15,3 +15,6 @@ class FakeLogger(Logger):
 
     def on_error(self, request, status_code, body):
         self.calls.append(("error", request.method, request.url.path, status_code, body))
+
+    def on_exception(self, request, error):
+        self.calls.append(("exception", request.method, request.url.path, error))
