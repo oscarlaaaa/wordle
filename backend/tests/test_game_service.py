@@ -1,6 +1,8 @@
 import pytest
 
-from services.game_service import GameNotFound, InvalidGuess, create_game, get_game, is_database_ready, submit_guess
+from errors.game_not_found import GameNotFound
+from errors.invalid_guess import InvalidGuess
+from services.game_service import create_game, get_game, is_database_ready, submit_guess
 
 
 

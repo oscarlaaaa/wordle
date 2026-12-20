@@ -2,6 +2,8 @@ import uuid
 from typing import Literal, TypedDict
 
 from data.sqlite_database import SqliteDatabase as Database  # to swap databases, change this line
+from errors.game_not_found import GameNotFound
+from errors.invalid_guess import InvalidGuess
 
 Feedback = Literal["correct", "misplaced", "incorrect"]
 Status = Literal["playing", "won", "lost"]
@@ -19,14 +21,6 @@ class Game(TypedDict):
     status: Status
     guesses: list[ScoredGuess]
     answer: str | None  # only sent once the game is over
-
-
-class GameNotFound(Exception):
-    pass
-
-
-class InvalidGuess(Exception):
-    pass
 
 
 def is_database_ready() -> bool:

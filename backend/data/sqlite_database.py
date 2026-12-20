@@ -4,8 +4,9 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from threading import Lock
 
-from data.database import Database, DatabaseBusy, StoredGame
+from data.database import Database, StoredGame
 from data.sqlite_connection import get_dbc
+from errors.database_busy import DatabaseBusy
 
 # FastAPI runs endpoints on several threads that share one connection,
 # so only one transaction may run at a time.

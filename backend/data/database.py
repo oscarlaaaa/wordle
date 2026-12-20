@@ -3,10 +3,6 @@ from contextlib import AbstractContextManager
 from typing import NamedTuple
 
 
-class DatabaseBusy(Exception):
-    """Raised when the database stays locked for too long."""
-
-
 class StoredGame(NamedTuple):
     answer: str
     max_guesses: int

@@ -1,30 +1,18 @@
 import os
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from controllers.routes import games_router, router
+from errors.database_busy import DatabaseBusy, handle_database_busy
+from errors.game_not_found import GameNotFound, handle_game_not_found
+from errors.invalid_guess import InvalidGuess, handle_invalid_guess
 from logger.uvicorn_logger import UvicornLogger
 from middleware.error_logging import ErrorLoggingMiddleware
 from middleware.rate_limit import RateLimiter
 from middleware.request_logging import RequestLoggingMiddleware
-from data.database import DatabaseBusy
-from services.game_service import GameNotFound, InvalidGuess
-
-
-def handle_game_not_found(request: Request, error: Exception) -> JSONResponse:
-    return JSONResponse({"detail": str(error)}, status_code=404)
-
-
-def handle_invalid_guess(request: Request, error: Exception) -> JSONResponse:
-    return JSONResponse({"detail": str(error)}, status_code=400)
-
-
-def handle_database_busy(request: Request, error: Exception) -> JSONResponse:
-    return JSONResponse({"detail": str(error)}, status_code=503)
 
 
 def create_app() -> FastAPI:

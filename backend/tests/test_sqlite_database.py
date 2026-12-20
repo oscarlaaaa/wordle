@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 
 from data import sqlite_connection, sqlite_database
-from data.database import DatabaseBusy
 from data.sqlite_database import SqliteDatabase
+from errors.database_busy import DatabaseBusy
 
 SCHEMA = Path(__file__).parents[1] / "data" / "schema.sql"
 
