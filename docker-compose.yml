@@ -3,11 +3,18 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    restart: unless-stopped # start again if the server exits, e.g. after a crash
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
+      # Lets the backend tests check the frontend's API types
+      - ./frontend/src:/frontend/src:ro
     environment:
       - PYTHONDONTWRITEBYTECODE=1
       - PYTHONUNBUFFERED=1
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+      - RATE_LIMIT=60 # requests per minute for each IP address
+      - DB_LOCK_TIMEOUT=5 # seconds a request waits for its turn at the database
+      - DB_CONNECT_TIMEOUT=5 # seconds SQLite waits when another connection has the database locked
+    # --no-access-log: our own Logger records each request instead
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload --no-access-log

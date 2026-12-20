@@ -1,23 +1,6 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from app import create_app, start_server
 
-app = FastAPI()
+app = create_app()  # Docker runs this with "uvicorn main:app"
 
-# Configure CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
-@app.get("/")
-def read_root():
-    return {"message": "Hello World"}
-
-
-@app.get("/health")
-def health_check():
-    return {"status": "healthy"}
+if __name__ == "__main__":
+    start_server(app)

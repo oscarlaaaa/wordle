@@ -1,0 +1,23 @@
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# Ruff's long-standing defaults (E4, E7, E9, F), pinned so results don't change between
+# Ruff versions, plus ANN: every function argument and return value must have a type
+select = ["E4", "E7", "E9", "F", "ANN"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests and their fakes can stay unannotated; mypy still checks what they do (below)
+"tests/**" = ["ANN"]
+
+[tool.mypy]
+# Strict: no untyped functions, no values that quietly become Any, and more
+strict = true
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+# Tests may leave functions unannotated, but their bodies are still type-checked
+module = ["tests.*", "conftest"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
