@@ -42,11 +42,11 @@ class SqliteDatabase(Database):
         except sqlite3.Error:
             return False
 
-    def get_random_word(self, length: int) -> str:
+    def get_random_word(self, length: int) -> str | None:
         row = get_dbc().execute(
             "SELECT word FROM words WHERE length = ? ORDER BY RANDOM() LIMIT 1", (length,)
         ).fetchone()
-        return str(row[0])
+        return str(row[0]) if row else None
 
     def is_word(self, word: str) -> bool:
         # length is included because the index is on (length, word)

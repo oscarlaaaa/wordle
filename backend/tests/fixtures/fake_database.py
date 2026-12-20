@@ -18,6 +18,7 @@ class FakeDatabase(Database):
         self.games = {}
         self.guesses = {}
         self.ready = True
+        self.words = list(WORDS)
 
     # The tests swap in an instance of this fake for the Database class, so this is an
     # instance method where the interface has a class method
@@ -29,10 +30,11 @@ class FakeDatabase(Database):
         return self.ready
 
     def get_random_word(self, length):
-        return random.choice([word for word in WORDS if len(word) == length])
+        matching = [word for word in self.words if len(word) == length]
+        return random.choice(matching) if matching else None
 
     def is_word(self, word):
-        return word in WORDS
+        return word in self.words
 
     def create_game(self, game_id, answer, max_guesses):
         self.games[game_id] = StoredGame(answer, max_guesses)

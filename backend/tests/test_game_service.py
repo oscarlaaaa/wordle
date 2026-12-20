@@ -2,6 +2,7 @@ import pytest
 
 from errors.game_not_found import GameNotFound
 from errors.invalid_guess import InvalidGuess
+from errors.no_words_available import NoWordsAvailable
 from services.game_service import create_game, get_game, is_database_ready, submit_guess
 
 
@@ -82,6 +83,15 @@ def test_games_are_independent(make_game):
 
 def test_new_games_get_different_ids(db):
     assert create_game(5)["id"] != create_game(5)["id"]
+
+
+def test_no_words_of_the_length_creates_no_game(db):
+    db.words = [word for word in db.words if len(word) != 6]
+
+    with pytest.raises(NoWordsAvailable, match="No 6-letter words are available"):
+        create_game(6)
+
+    assert db.games == {}
 
 
 # Winning and losing

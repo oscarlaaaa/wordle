@@ -63,3 +63,12 @@ def test_lock_is_released_after_busy_and_after_errors(database):
     with SqliteDatabase.transaction():
         pass
     assert not sqlite_database.lock.locked()
+
+
+def test_random_word_of_a_missing_length_is_none(database):
+    with sqlite3.connect(database) as other:
+        other.execute("INSERT INTO words (word) VALUES ('crane')")
+
+    with SqliteDatabase.transaction() as db:
+        assert db.get_random_word(5) == "crane"
+        assert db.get_random_word(6) is None

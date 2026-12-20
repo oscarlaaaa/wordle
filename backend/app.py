@@ -9,6 +9,7 @@ from controllers.routes import games_router, router
 from errors.database_busy import DatabaseBusy, handle_database_busy
 from errors.game_not_found import GameNotFound, handle_game_not_found
 from errors.invalid_guess import InvalidGuess, handle_invalid_guess
+from errors.no_words_available import NoWordsAvailable, handle_no_words_available
 from logger.uvicorn_logger import UvicornLogger
 from middleware.error_logging import ErrorLoggingMiddleware
 from middleware.rate_limit import RateLimiter
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(GameNotFound, handle_game_not_found)
     app.add_exception_handler(InvalidGuess, handle_invalid_guess)
     app.add_exception_handler(DatabaseBusy, handle_database_busy)
+    app.add_exception_handler(NoWordsAvailable, handle_no_words_available)
     app.include_router(router)
     app.include_router(games_router)
     return app

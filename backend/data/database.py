@@ -26,7 +26,8 @@ class Database(ABC):
         """Whether the database can be used: its tables exist and it has words."""
 
     @abstractmethod
-    def get_random_word(self, length: int) -> str: ...
+    def get_random_word(self, length: int) -> str | None:
+        """Return None if there are no words of that length."""
 
     @abstractmethod
     def is_word(self, word: str) -> bool: ...

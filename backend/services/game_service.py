@@ -4,6 +4,7 @@ from typing import Literal, TypedDict
 from data.sqlite_database import SqliteDatabase as Database  # to swap databases, change this line
 from errors.game_not_found import GameNotFound
 from errors.invalid_guess import InvalidGuess
+from errors.no_words_available import NoWordsAvailable
 
 Feedback = Literal["correct", "misplaced", "incorrect"]
 Status = Literal["playing", "won", "lost"]
@@ -35,6 +36,8 @@ def create_game(length: int) -> Game:
     game_id = uuid.uuid4().hex  # 32 characters, no hyphens
     with Database.transaction() as db:
         answer = db.get_random_word(length)
+        if answer is None:
+            raise NoWordsAvailable(f"No {length}-letter words are available")
         db.create_game(game_id, answer, max_guesses=length + 1)
         return _read_game(db, game_id)
 

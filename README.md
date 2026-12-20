@@ -126,7 +126,7 @@ Errors return a JSON body with a `detail` field that gives the reason:
 | 422 | The request body is malformed, or `length` is outside 5 to 8 |
 | 429 | Too many requests from one IP address (60 per minute by default) |
 | 500 | An unexpected error on the server. The traceback is in the backend log |
-| 503 | The database is busy or unavailable. Try again shortly |
+| 503 | The database is busy or unavailable, or the word list has no words of the requested length |
 
 ### Backend layout
 
